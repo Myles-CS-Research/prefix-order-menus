@@ -1,0 +1,717 @@
+% AI4Math preprint starter, edition 2.0. See STYLE-LICENSE.
+\documentclass[twoside,11pt]{article}
+\usepackage[preprint]{jmlr2e}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\hypersetup{pdftitle={How Many Global Orders Suffice for Prefix Sharing?},pdfauthor={}}
+\ShortHeadings{How Many Global Orders Suffice for Prefix Sharing?}{}
+\firstpageno{1}
+\newcommand{\Rset}{\mathcal R}
+\newcommand{\Menu}{\mathcal M}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\nodes}{\operatorname{pref}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\floor}[1]{\left\lfloor #1 \right\rfloor}
+
+\begin{document}
+\title{How Many Global Orders Suffice for Prefix Sharing?}
+\author{}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+A batch of requests consists of sets of $k$ distinct, equal-length chunks.
+Each request can use any one of $L$ global orders, restricted to its chunks.
+The orders are chosen after seeing the batch. All requests share a single
+trie. We compare its minimum number of nonroot nodes with the minimum
+under arbitrary per-request permutations. The worst ratio is
+$\Theta(1+k/\log(2L))$, uniformly for all positive integers $k,L$.
+With at most $N$ distinct requests the ratio becomes
+$\Theta(1+\min\{k/\log(2L),N/L\})$. For at most $2L+1$ requests the two
+optima always coincide. At $2L+2$ requests they can differ whenever
+$k\ge 2L+4$. The upper bound uses one coloring of the universe per
+recursion level. The lower bound packs groups of requests against all
+possible public suffixes of a menu at once. We give Lean~4 proofs of the
+finite inequalities, including the batch threshold.
+\end{abstract}
+\begin{keywords}
+prefix sharing, tries, permutations, retrieval-augmented generation
+\end{keywords}
+
+\section{Introduction}
+
+When two prompts start with the same documents in the same order, a
+prefix cache can reuse work on that initial sequence. Sorting every
+request by one global priority is simple. It can also put a document that
+only one request needs before many documents that a whole group shares.
+Giving each group its own order might fix this, but the number of groups
+can be arbitrarily large. How many orders buy a given reduction in the
+worst loss?
+
+We study the equal-length, freely reorderable model with exact prefix
+reuse. \citet[Theorem~5 and Section~10.1, question~1]{he} obtained a gap of
+order $k/\log k$ for one priority and asked whether the worst gap is
+linear. A short crossing construction gives the linear gap. It already
+admits a cheap layout with two orders. The main issue here is to
+understand the whole range of menu sizes, including menus selected
+specifically for the input.
+
+There are two different obstacles. For an upper bound, orders useful
+inside different groups must come from the \emph{same} short list. We
+encode a local choice as a subset of a shared set of colors. Across
+levels, the logarithms of the numbers of choices form a geometric sum.
+For a lower bound, forcing a local ordering conflict does little good
+if other groups can reuse its expensive prefixes. We give each group
+some private symbols and force many requests to reveal their identity
+early enough to leave a long, unshared tail.
+
+\subsection{Model}
+
+Let $U$ be a finite universe of symbols and $\Rset$ a nonempty family
+of $k$-element subsets of $U$, with $n=|\Rset|$ and $k\ge1$. A free
+layout $f$ assigns each $s\in\Rset$ a word listing $s$ without repetition.
+Write $\nodes(w)$ for the set of nonempty ordered prefixes of $w$, including
+$w$ itself when it is nonempty. Define
+\[
+  \cost(f)=\left|\bigcup_{s\in\Rset}\nodes(f(s))\right|,
+  \qquad F=\min_{f\ \mathrm{free}}\cost(f).
+\]
+A menu $\Menu$ is a nonempty set of at most $L$ permutations of $U$.
+A menu layout chooses, for each $s$, one $\pi_s\in\Menu$ and uses
+$g(s)=\pi_s|_s$, deleting all symbols outside $s$. Let $M_L$ be the
+minimum of $\cost(g)$ over both the menu and the choices, with the whole
+batch known. Equal prefixes count once even if the orders differ.
+Each minimum exists by finiteness, and $n\le F\le M_L\le nk$ since
+the full words are distinct. Also $F\ge k$.
+
+Repeated requests have no effect on either optimum. One can keep one copy
+of each request or give each extra copy its representative's word.
+Unused symbols can be removed or appended at the end of every order.
+Allowing repeated menu slots gives the same optimum as the size cap.
+Let $G(k,L)$ be the supremum of $M_L/F$ over all such $U,\Rset$,
+and $G_N(k,L)$ the supremum with $n\le N$.
+
+\subsection{Results}
+
+Put $b=\floor{\log_2 L}$ and $B=b+1$. The dyadic convention includes
+$L=1$ and satisfies $B\le\log_2(2L)<B+1\le2B$.
+
+\begin{theorem}\label{th:main}
+For all integers $k,L,N\ge1$,
+\begin{align}
+ \frac{1+k/B}{4096} &\le G(k,L)\le 256(1+k/B),\label{eq:main}\\
+ \frac{1+\min\{k/B,N/L\}}{8192} &\le G_N(k,L)
+              \le 256(1+\min\{k/B,N/L\}).\label{eq:batch}
+\end{align}
+\end{theorem}
+
+\begin{theorem}\label{th:exact}
+Every batch satisfies
+\[
+   M_L\le \max\{1,\floor{n/(L+1)}\}\,F .
+\]
+In particular $M_L=F$ for $n\le 2L+1$. For every $L\ge1$ and every
+$k\ge 2L+4$ there is a batch of $2L+2$ requests with $M_L>F$.
+\end{theorem}
+
+The constants in Theorem~\ref{th:main} are deliberately loose.
+For unrestricted batch sizes a bounded worst ratio as $k$ grows
+requires $\log(2L)=\Omega(k)$, and this condition suffices. Thus even
+polynomially many orders in $k$ can leave an unbounded loss. In
+contrast, on a small batch the exact statement in Theorem~\ref{th:exact}
+can be much stronger. Neither theorem assumes a fast way to find the
+best free layout.
+
+\subsection{Prior work}
+
+The hierarchy interpretation of free cost is due to
+\citet[Theorem~1]{he}. We use a one-sided form and prove it directly
+below. In the family of all sets obtained by deleting one symbol from
+a universe of size $k+1$, the one-order cost is quadratic and the free
+cost has order $k\log k$ \citep[Theorem~5]{he}. A guarantee on a fraction
+of the savings from the baseline $nk$ need not give a comparable factor
+on the remaining cost when $F$ is small relative to $nk$.
+
+\citet[Section~3.2]{liu} exhibit a linear factor in prefix \emph{hits}
+when a table uses one field order instead of per-row orders. A field
+order compares column positions. A priority on symbols can distinguish
+two values of the same field. Section~\ref{sec:checks} illustrates why
+both the choice of unit and the objective matter for that example.
+
+For itemset tries, \citet[Section~7.3.3]{bodon} discusses the dependence
+of node count on a common ordering. In a permuted index for semantic
+data, \citet[Section~1]{rdf} store the same triples in several field
+orders to support different queries. Here each set contributes just one
+path and the orders act on the symbol universe. Suitable permutations
+\citep{chan} require a prescribed symbol to precede any specified set
+of competitors in some permutation. The last-symbol obstruction in
+Section~\ref{sec:anchors} is related after reversing orders. To force a
+large ratio we need simultaneous control of many whole prefixes, even
+when different requests choose different orders.
+
+CacheWeaver \citep{tan} uses a tree of recently served sequences to
+order evidence. KaleidoKV \citep[Algorithm~1]{xie} optimizes layouts
+for a known batch using coordinated changes and also addresses
+admission. These settings motivate our objective. Our bounds measure
+the combinatorial cost of restricting the available permutations.
+
+\section{A linear gap for one order}\label{sec:cross}
+
+Let $A,B'$ be disjoint sets of size $m=k-1\ge2$. Take all requests
+$A\cup\{y\}$ for $y\in B'$ and $B'\cup\{x\}$ for $x\in A$.
+Two orders, one starting with each set, yield cost $4m$. Each side
+pays for a chain of length $m$ and $m$ final symbols.
+
+Fix any one order. For each $(x,y)\in A\times B'$, charge the prefix
+ending at the later symbol in the request whose extra symbol is the
+earlier one. Within a side the prefix reveals its request by the extra
+symbol and reveals the other symbol by its last letter. Requests on
+opposite sides intersect in only two symbols. Discard all charges at
+depth two, at most one per request. The remaining $m^2-2m$ charges
+are distinct. This proves $G(k,1)=\Theta(k)$ together with $M_1/F\le k$.
+The $4m$ layout also shows why the same example cannot witness a
+growing gap for two orders, since $F\ge2m$.
+
+\section{Rounding a layout to one menu}\label{sec:upper}
+
+We turn the excess cost of a free layout above $k$ into a budget
+on a binary tree. A single menu will serve all small pieces of this tree.
+
+\subsection{A tree and a cut}
+
+A leaf stands for one request and has weight zero. A fork joins two
+trees of weights $u,v$. It carries a set $C$ contained in every request
+below the fork, and a positive integer $h$ with $|C|+h\ge k$. The
+weight of the fork is $w=u+v+h$. We refer to $C$ as its core. It
+may be smaller than the intersection of the requests. This flexibility
+will let us keep the same core after a cut.
+
+\begin{lemma}\label{lem:tree}
+Every layout $f$ has such a tree on its requests with
+$k+w\le\cost(f)$. In every tree of weight $w$, the union of its
+requests has size at most $k+w$. At a fork at most $2w$ symbols in
+this union lie outside its core.
+\end{lemma}
+\begin{proof}
+One request costs $k$. Otherwise split at the first disagreement,
+putting words with one chosen next symbol on one side and the rest on
+the other. Use the symbols of the longest common prefix as $C$, with
+$c=|C|$ and $h=k-c$. The two tries intersect in exactly $c$ nonroot
+nodes. Induction gives cost at least $(k+u)+(k+v)-c=k+w$.
+
+For the union bound, the two child unions intersect in at least $|C|$
+symbols. Thus the union at the parent has size at most
+$(k+u)+(k+v)-|C|\le k+w$. Subtracting $|C|$ gives at most $w+h\le2w$
+symbols outside $C$.
+\end{proof}
+We can bound the number of pieces without assuming the trie is balanced.
+
+\begin{lemma}\label{lem:cut}
+For each integer $r\ge0$, a tree of weight $w$ can be cut into at most
+$1+\floor{2w/(r+1)}$ trees of weight at most $r$ whose leaves
+partition the original leaves. Their weights sum to at most $w$.
+\end{lemma}
+\begin{proof}
+Work from the leaves up. Pass one pending tree of weight at most $r$
+to the parent and keep all other pieces closed. A leaf passes itself.
+At a fork, let $x,y$ be the two pending weights. If $x+y+h\le r$,
+join the pending trees using the original $C,h$ and pass the result.
+Otherwise close a larger one, pass the other, and discard the fork.
+
+In either case the total weight cannot increase. If $z$ is the pending
+weight and $j$ the number closed below or at a node of weight $w'$,
+the invariant is $2z+j(r+1)\le 2w'$. A join uses the two child
+inequalities plus $2h$. When closing the piece of weight $x\ge y$,
+we use $r+1\le x+y+h\le 2x+2h$. The root's pending tree supplies
+the one additional piece.
+\end{proof}
+In particular, a child of weight at most $r$ needs at most four pieces at
+budget $\floor{r/2}$, since $2r/(\floor{r/2}+1)<4$.
+
+\subsection{Shared colorings}
+
+Fix a reference order on $U$. At budget zero the menu consists of this
+one order. At positive budget $r$ choose a uniform coloring
+$\phi:U\to\{1,\ldots,32r\}$ and independently draw one menu at budget
+$\floor{r/2}$. For each subset $J$ of colors let $K=\phi^{-1}(J)$.
+For every order $\pi$ of the smaller menu include the concatenation
+\[
+   (\text{reference order})|_{U\setminus K}\ \cdot\ \pi|_K .
+\]
+This is a permutation of the whole universe. The number of orders is
+at most $2^{32r+64\floor{r/2}}\le 2^{64r}$ by induction. All nodes at a
+given level use the same coloring. Different paths can choose different
+subsets of colors from it.
+
+For $D\subseteq U$ let the residual cost of a menu on a tree be the
+least size of a set of prefixes that contains, for every leaf $s$,
+all nonempty prefixes of some menu order restricted to $s\cap D$.
+The covering set can include extra words. We can therefore add upper
+bounds for different parts with the same menu by taking the union of
+the covers. When $D=U$ this is exactly the best layout cost for the
+given menu.
+
+\begin{lemma}\label{lem:small}
+For every fixed tree of weight $w\le r$ on requests in $U$, and
+every $D\subseteq U$ with $|s\cap D|\le a$ for all its leaves, the
+expected residual cost is at most $2a+16w$.
+\end{lemma}
+\begin{proof}
+Induct on the budget. A leaf costs at most $a$, which also settles
+$r=0$ since fork charges are positive. At a fork with children of
+weights $u,v$ write
+\[
+   V=\left(D\cap\bigcup_s s\right)\setminus C,\qquad
+   J=\phi(V),\qquad K=\phi^{-1}(J).
+\]
+Here $|V|\le2r$ by Lemma~\ref{lem:tree}. Use this one $J$ throughout
+the fork. Every residual symbol outside $K$ lies in $C$, so the first
+block of the concatenation contributes the same word to every leaf.
+It costs at most $a$ in total.
+
+Let $Y=|C\cap D\cap K|$. For each $x\in C\cap D$ and $y\in V$ the
+symbols are distinct, so $\Pr[\phi(x)=\phi(y)]=1/(32r)$. Counting
+such pairs gives
+\[
+   \E Y\le \frac{|C\cap D|\,|V|}{32r}\le a/16 .
+\]
+This is the only collision estimate needed. Every symbol in $V$ is
+retained with certainty. After fixing the coloring, the remaining
+set is $D\cap K$ and each residual request has length at most $h+Y$.
+
+Cut each child at budget $r'=\floor{r/2}$ into at most four pieces
+by Lemma~\ref{lem:cut}. Apply induction
+to each piece with the same random smaller menu. Conditional on
+$\phi$, it still has its original distribution. Summing costs only
+uses linearity of expectation. Prepending the common word translates
+each covered suffix prefix to a full prefix. The conditional expected
+cost is therefore at most
+\[
+  a+8\cdot 2(h+Y)+16(u+v)=a+16w+16Y .
+\]
+Averaging over $\phi$ gives the claim.
+\end{proof}
+The guarantee holds in expectation for each tree. To serve many pieces
+we only need one seed that works for their total cost.
+
+\begin{proposition}\label{prop:upper}
+For any free layout of cost $k+W$ and every integer $r\ge0$, at most
+$2^{64r}$ orders suffice for a layout of cost at most
+\[
+    2k\left(1+\floor{\frac{2W}{r+1}}\right)+16W .
+\]
+\end{proposition}
+\begin{proof}
+Use Lemma~\ref{lem:tree} and cut at $r$. Apply Lemma~\ref{lem:small}
+to each piece with $D=U$ and $a=k$. The same distribution works for
+all pieces, so the sum of the expectations is bounded as claimed.
+At least one realization has cost at most its expectation.
+\end{proof}
+Take a free optimum and $r=\floor{b/64}$. We have $2^{64r}\le L$ and
+$B\le64(r+1)$. Since $W=F-k$, Proposition~\ref{prop:upper} implies
+\[
+    M_L\le 2k+16W+\frac{4kW}{r+1}
+          \le 16F+256(k/B)F .
+\]
+This proves the upper bound in~\eqref{eq:main}.
+
+\section{A batch hard for every menu}\label{sec:lower}
+
+We construct a finite batch. The orders may be chosen in full knowledge
+of its construction. The key is that we only need to test a short
+suffix of each order on a small public part of the universe.
+
+\begin{proposition}\label{prop:witness}
+For every positive integer $m$ with $40Bm\le k$ there exists a batch
+of exactly $64Lm$ requests with $mF\le42M_L$.
+\end{proposition}
+
+Put
+\[
+    H=64L,\qquad n=Hm,\qquad t=\floor{\frac{k}{10m}},\qquad z=mt .
+\]
+Then $t\ge4B$ and $10z\le k\le20z$, the last inequality following
+from $t+1\le2t$. Let $P$ be a pool of $8z$ public symbols. For each
+of $H$ groups we want $m$ disjoint $t$-subsets $p_{ij}$ of $P$, called
+petals. Petals in different groups may overlap.
+
+\subsection{Packing against suffixes}
+
+A test $Q=(Q_1,\ldots,Q_L)$ is a tuple of subsets of $P$ with
+$|Q_\ell|\le2z$. A petal is hit by $Q$ if it lies wholly in at least
+one $Q_\ell$. Count hits by request index, even when different groups
+use the same petal.
+
+\begin{lemma}\label{lem:packing}
+The petals can be chosen so that every test hits at most $n/2$ petals.
+\end{lemma}
+\begin{proof}
+Process the $n$ indices in any fixed order. Set $s=t-B>0$. Give a
+test with $d_Q$ hits so far weight $w_Q=2^{s d_Q}$, and let
+$W=\sum_Q w_Q$. Initially $W\le 2^{8zL}$.
+
+To choose the next petal, start with all pairs $(Q,\ell)$ of weight
+$w_Q$ each, for total weight $LW$. Choose its $t$ symbols one by one,
+retaining only pairs for which $Q_\ell$ contains every chosen symbol.
+Avoid symbols used by earlier petals of this group and those already
+chosen for this petal. At least $8z-z-t\ge4z$ candidates remain at
+each step. Each surviving pair contains at most $2z$ candidates in
+its set. Averaging the weight retained over the candidates gives a
+choice keeping at most half of the current weight.
+
+The total weight of tests hitting this new petal is thus at most
+$2^{-t}LW$, since each has at least one surviving pair. Updating
+the weights gives
+\[
+   W_{\rm new}\le W+2^s 2^{-t}L W\le 2W
+\]
+by $L\le 2^B$. After all indices, each single weight is bounded by
+$2^{8zL+n}$. Hence
+\[
+    s d_Q\le 8zL+n=n(t/8+1)\le ns/2 .
+\]
+Indeed $s\ge3t/4$ and $t\ge4$. This controls all tests on the same
+packing.
+\end{proof}
+The construction is finite, though storing all test weights can be expensive.
+
+\subsection{Charging distinct prefixes}
+
+\begin{proof}(Proposition~\ref{prop:witness})
+For each group $i$ create a set $T_i$ of $k-7z-t$ private symbols,
+disjoint from $P$ and from every other tag set. It is nonempty
+because $k\ge10z$ and $t\le z$. The group core and requests are
+\[
+     C_i=T_i\cup\left(P\setminus\bigcup_{j=1}^m p_{ij}\right),
+     \qquad R_{ij}=C_i\cup p_{ij}.
+\]
+Each core has size $k-t$ and each request has size $k$. Tags distinguish
+groups and disjoint nonempty petals distinguish requests inside a
+group. Writing the core first in a fixed order within each group gives
+\[
+     F\le Hk+Hmt\le21Hz .
+\]
+
+Now take \emph{any} menu and assignment. For each order keep the last
+$2z$ symbols of its restriction to $P$ and use them as a set $Q_\ell$.
+Pad unused slots with empty sets. Lemma~\ref{lem:packing} leaves at
+least $n/2$ requests whose petals are missed by the entire test.
+Fix one of these requests $R_{ij}$. Its assigned order has a symbol
+$x\in p_{ij}$ among the first $6z$ public symbols.
+
+Consider any prefix of its word of length strictly greater than $k-z$.
+It contains a tag since $k-z\ge9z>8z$. It also contains at least $6z$
+public symbols, since at most $k-7z-t$ of its positions can be tags.
+It must contain $x$. Indeed, a prefix of the restricted order is the
+restriction of some prefix of the full order. That full prefix already
+contains at least $6z$ public symbols and therefore contains $x$, which
+survives restriction.
+
+Any request containing the symbols of this prefix belongs to group
+$i$ by the tag. Within the group only $R_{ij}$ contains $x$. The prefix
+therefore identifies its request, regardless of the order used to produce
+it. Its length identifies its depth. Counting the last $z$ prefixes
+of every missed request in the one shared trie yields
+$M_L\ge nz/2$. Thus $mF\le21Hmz\le42M_L$.
+\end{proof}
+Only the public suffixes were tested. No restriction was imposed on
+where the menu places the private symbols.
+
+\subsection{Choosing the number of requests}\label{sec:scale}
+
+For the unrestricted lower bound take $m=\floor{k/(40B)}$. If $m=0$,
+a single request gives ratio one and $1+k/B<41$. Otherwise
+$1+k/B\le81m$, so Proposition~\ref{prop:witness} gives the first
+inequality of~\eqref{eq:main} since $81\cdot42\le4096$.
+
+For a cap of $N$ distinct requests set
+\[
+  m=\min\left\{\floor{\frac{k}{40B}},\floor{\frac{N}{64L}}\right\}.
+\]
+Then $1+\min\{k/B,N/L\}\le65+64m$. For $m=0$ use a single request.
+Otherwise $65+64m\le129m$ and the witness has $64Lm\le N$ requests.
+Since $129\cdot42\le8192$, this proves the lower bound in
+\eqref{eq:batch}.
+
+\section{When the number of requests matters}\label{sec:anchors}
+
+The logarithmic bound used no information about $n$. We now use the
+free trie itself to pick a small set of representative requests.
+
+\begin{proof}(Upper bound in Theorem~\ref{th:exact})
+Take any free layout $f$ and let $d=\floor{n/(L+1)}$. Call a prefix
+heavy if more than $d$ words start with it, including the empty prefix
+in this test. The empty prefix is heavy since $d<n$.
+
+Pick a deepest heavy prefix, choose a representative request extending
+it, and remove all requests extending that prefix. Repeat with the
+remaining requests, recomputing counts. Each step removes at least
+$d+1$ requests, so there are at most $L$ steps, as
+$n<(L+1)(d+1)$. Every originally heavy prefix occurs on a chosen
+representative. To see this, consider the first step that removes any
+of its requests. Its count has not yet changed. It and the chosen
+prefix lie on a common path, and the chosen one is at least as deep.
+If no such step existed, the process would have stopped with a heavy
+prefix.
+
+Extend each representative word to a full order by appending the other
+symbols arbitrarily. Assign each request an order beginning with its
+longest originally heavy prefix. That whole prefix survives restriction
+to the request, so all its heavy prefixes survive. For each nonempty
+original prefix $p$, look at the new prefixes of length $|p|$ on its
+original requests. There is just one if $p$ was heavy and at most $d$
+otherwise. Together these sets cover the new trie. Thus the new cost
+is at most $\max\{1,d\}\cost(f)$. Taking $f$ optimal proves the bound.
+\end{proof}
+Combining this with~\eqref{eq:main} and $n\le N$ proves the upper
+bound in~\eqref{eq:batch}, completing Theorem~\ref{th:main}.
+For $n\le2L+1$ the factor just proved is one.
+
+\subsection{One more request can force a loss}
+
+\begin{proof}(Strict example in Theorem~\ref{th:exact})
+Let $m=L+1$ and $k\ge2m+2$. Take $X=\{x_1,\ldots,x_m\}$. For each
+$i$, take $k-m$ private symbols $T_i$ and one more private symbol
+$y_i$, all disjoint from $X$ and private to that group. Use the pair
+\[
+    A_i=T_i\cup X,\qquad
+    B_i=(A_i\setminus\{x_i\})\cup\{y_i\}.
+\]
+Requests from different groups intersect in at most $m$ symbols.
+The two requests within a group share $k-1$ symbols.
+
+If their two words agree up to depth $k-1$, the word for $A_i$ must
+end with $x_i$. Hence the order used for $A_i$ must place $x_i$ last
+among $X$. A single order can do this for only one $i$. Some pair
+in any $L$-menu layout must disagree by depth $k-1$.
+
+Fix this pair and hold every other path fixed. Let $O$ be the set of
+nodes on the other paths. Neither path of the pair can share with $O$
+at depths greater than $m$. We can strictly reduce the cost by giving
+the pair one common word of length $k-1$ followed by their respective
+last symbols, as follows.
+
+If the two paths differ by depth $m$, their contributions outside $O$
+already total at least $2(k-m)$, since all deeper prefixes are distinct.
+The replacement adds at most $k+1<2(k-m)$ nodes. Otherwise, preserve
+their first $m$ symbols in the replacement. If the first path shares
+$q$ nodes with $O$, all $q$ are preserved. The old paths add at least
+$k-q+2$ nodes to $O$, since the last two nodes of the second path
+belong to neither $O$ nor the first path. The replacement adds at most
+$k+1-q$. In both cases a free layout improves strictly on the given
+layout. Applying this to a menu optimum proves $F<M_L$.
+\end{proof}
+The example gives sharpness of the request threshold for the stated
+lengths. It does not determine the smallest length at which a given
+menu size can fail.
+
+
+\section{Finite checks and algorithm comparisons}\label{sec:checks}
+
+All entries in this section count nonroot nodes. The tests use synthetic
+sets of integers. They serve as checks on the definitions and on the
+behavior of particular constructions.
+
+\subsection{Small optima}
+
+\begin{table}[!htbp]
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Batch & $n$ & $k$ & $F$ & $M_1$ & $M_2$\\
+\midrule
+Crossing, $m=5$ & 10 & 6 & 20 & 39 & 20\\
+Delete one of seven & 7 & 6 & 20 & 27 & 21\\
+Crossing, $m=3$, plus a common symbol & 6 & 5 & 13 & 18 & 13\\
+Two pairs from Section~\ref{sec:anchors} & 4 & 6 & 14 & 15 & 14\\
+\bottomrule
+\end{tabular}
+\caption{Exact costs. The first two batches have equal request length and
+free cost but different two-order optima.}\label{tab:exact}
+\end{table}
+
+The program \texttt{exact.py} computes Table~\ref{tab:exact} from the
+request sets. For free cost, at a trie node choose the next symbol of the
+first request and the subset of other requests taking that arc.
+Pay one, recurse below the arc after deleting the symbol, and solve the
+remaining siblings separately. An optimal partition appears in the
+enumeration. If two subproblems would reuse an arc, adding their costs
+only overcounts. Common symbols can always be moved first. Deleting
+them projects the remaining arcs onto a trie with at most as many
+noncommon arcs, while each deleted symbol originally cost at least one.
+We also checked the free and one-order solvers by direct enumeration of
+every nonempty uniform family on three and four symbols with $1\le k<|U|$.
+
+For one order, appending $x$ after a set $P$ of previously placed
+symbols adds exactly as many nodes as there are distinct intersections
+$s\cap P$ among requests containing $x$. A subset dynamic program
+therefore suffices. For two orders the explicit layouts meet the free
+bound in three rows of the table. For the deletion family symmetry
+fixes the first order to $(0,1,\ldots,6)$. Search all $7!$ second
+orders and branch on the request choices. A safe pruning bound adds
+to the nodes already used the minimum number of unavoidable private
+prefixes for each remaining request. A prefix is private here if neither
+option of any other request contains it. An optimum uses the second
+order $(3,4,5,6,0,1,2)$ on the requests missing $0,1,2$ and the first
+order on the rest.
+
+For the common-symbol example, charging separate tries for the two
+orders gives optimum 14 by enumerating all bipartitions and adding the
+two one-order optima. The two orders starting with the common symbol
+share its node and attain 13 in our model. This rules out summing
+independent trie costs as a general lower bound. For the last row, every
+three-request subfamily has $M_1=F$.
+
+As a control for the field-order model of \citet{liu}, generate three
+pairs of rows with three fields each. Pair $i$ shares just one symbol
+in field $i$, and all other cells are unique. A fixed field order
+allows only one hit across the six rows. Per-row orders allow three.
+The remaining costs are 17 and 15 out of 18 positions, respectively.
+A single global order on symbols achieves 15 by putting the three
+repeated symbols first. There are 15 distinct symbols, so this is
+optimal. The script also checks all six field orders and all $6^6$
+per-row choices.
+
+\subsection{What the constructions produce}
+
+\begin{table}[!htbp]
+\centering
+\begin{tabular}{lrrrrrrr}
+\toprule
+Batch & ID & Freq. & Two & History & Merge & Rep.~2 & Rep.~4\\
+\midrule
+Crossing, $m=5$ &39&39&39&39&20&20&20\\
+Delete one of seven &27&27&27&27&20&21&20\\
+Crossing plus common &23&18&23&23&13&13&13\\
+Six topics &299&157&299&248&111&222&175\\
+Crossing, $m=16$ &303&303&303&303&64&64&64\\
+Delete one of 32 &527&527&527&527&160&302&204\\
+\bottomrule
+\end{tabular}
+\caption{Costs attained by specific algorithms in \texttt{layouts.py}.
+Only the two rightmost columns use the representative construction.
+History and Merge allow arbitrary per-request permutations.}
+\label{tab:algs}
+\end{table}
+
+The first three columns of Table~\ref{tab:algs} use fixed menus.
+ID sorts by symbol number and Freq.\ by
+decreasing batch frequency with ties by ID. Two uses ID and its reverse,
+choosing the longer prefix already present, then the lexicographically
+smaller word. History takes the longest usable prefix in the trie built
+so far and appends the remaining symbols by ID. Both process requests
+in input order. History also breaks ties lexicographically.
+\mbox{Merge implements} common-intersection agglomeration
+\citep[Section~6.2]{he}. At each step merge two clusters with the largest
+intersection of their common symbol sets. Emit newly common symbols
+from root to leaf, breaking ties by ID. Rep.\ applies Section~\ref{sec:anchors} to these
+words with the indicated limit. The six-topic batch has five requests
+per topic, each with nine topic symbols and three extra symbols.
+The topic sets are sampled from 30 symbols and may overlap. Extra
+symbols come from a separate pool of 15. We shuffle the symbol IDs
+and cycle through the topics five times, once per round. The data seed
+is 314159.
+
+On this batch
+Rep.~2 costs 222 while Freq.\ costs 157. The latter is feasible even for
+one order. The comparison illustrates the cost of a particular choice
+of representatives.
+
+To exercise recursive menu reuse we also rounded the Merge words
+using the color construction. We sampled one map per level for each
+of 32 seeds, reconstructed every selected \emph{full} permutation, and
+checked its restriction against the recursively emitted word. At
+$r=16$ the crossing batch with $m=16$ gave costs 64 to 66 with mean
+$2063/32$. Deleting one of 32 gave 204 to 239 with mean $6825/32$.
+At most 14 and 16 distinct orders, respectively, were used in these
+runs. The theorem allows $2^{64r}$ orders. The observed counts of
+orders say little about that worst-case bound. Forcing every symbol
+to have the same color at every level gave the ID costs of 303 and
+527, respectively. An arbitrary fixed seed need not be good.
+
+Finally, \texttt{packing.py} checks a reduced packing with 12 public
+symbols, eight groups, two disjoint petals of size two per group and
+two suffix sets of size three. It uses weight $2^{d_Q}$ and tests
+all $\binom{12}{3}^2=48{,}400$ suffix pairs. The maximum hit count is
+4 of 16, compared with 16 when every group repeats the same two petals.
+These smaller parameters exercise the selection rule separately from
+the constants of Proposition~\ref{prop:witness}.
+
+\section{Verification and scope}
+
+\texttt{PrefixOrders.lean} uses Lean~4.33.1 and Mathlib. A batch is a
+finite set of finite sets. The menu quantifier ranges over one finite
+set of full permutations, each a duplicate-free list. Cost counts
+the union of the nonempty prefixes of the selected words.
+The theorem \texttt{OrderMenus.ratios} proves attainment and positivity,
+both finite ratio bounds underlying Theorem~\ref{th:main}, exactness
+up to $2L+1$ and strictness for the stated larger example.
+\mbox{Theorem~\texttt{OrderMenus.by\_count}} gives the full count bound.
+The proof uses natural-number cross multiplication, with
+$B=1+\lfloor\log_2 L\rfloor$. The upper expectation is implemented as
+a finite sum. The packing, menu quantifiers and injection into a common
+set of prefixes are all part of the proof.
+
+Passing from these inequalities to the real supremum and changing
+logarithm conventions are paper arguments. The short crossing proof,
+the discussion of duplicate requests and the Python experiments are
+also outside the formalization. The verification script reports axiom
+dependencies, replays the named module with Lean's checker and tests
+specific wrong answers. This uses the installed imports and the Lean
+kernel. It does not supply an independent implementation of that kernel.
+
+We study equal-length chunks, unrestricted reordering and exact
+prefixes with full batch information. Variable lengths, order-sensitive
+answers, limited cache capacity and online arrival constraints can
+change the problem. No runtime, throughput or answer-quality estimate
+follows from the node counts. Finding near-optimal small menus
+efficiently from the request sets remains a separate question.
+
+\paragraph{Disclosure.}
+AI systems contributed to mathematical development, proof checking
+scripts, Lean code, experiments and writing. This independent preprint
+has not been peer reviewed. The comparison is with the cited versions
+of the literature and carries no claim of exhaustive priority.
+
+\begin{thebibliography}{9}
+
+\bibitem[Bodon(2006)]{bodon}
+Ferenc Bodon.
+\newblock \href{https://www.cs.bme.hu/~bodon/kozos/papers/fim-survey.pdf}{A survey on frequent itemset mining}.
+\newblock Budapest University of Technology and Economics, 2006.
+
+\bibitem[Chan and Jedwab(2016)]{chan}
+Justin H. C. Chan and Jonathan Jedwab.
+\newblock \href{https://www.sfu.ca/~jed/Papers/Chan\%20Jedwab.\%20Suitable\%20Permutations.\%202017.pdf}{Constructions and nonexistence results for suitable sets of permutations}.
+\newblock Author manuscript, revised November 2016.
+
+\bibitem[He(2026)]{he}
+Rong He.
+\newblock \href{https://arxiv.org/abs/2609.13692v2}{Prefix sharing is a sorting problem}.
+\newblock arXiv:2609.13692v2, 2026.
+\newblock See also the \href{https://github.com/Darrenus/prefix-sharing-is-sorting/blob/a810d3dac89ad9f2b66f1866d9c2a85267fce55f/paper.md}{fixed author version}.
+
+\bibitem[Liu et~al.(2025)]{liu}
+Shu Liu, Asim Biswal, Amog Kamsetty, Audrey Cheng, Luis Gaspar Schroeder,
+Liana Patel, Shiyi Cao, Xiangxi Mo, Ion Stoica, Joseph E. Gonzalez, and
+Matei Zaharia.
+\newblock \href{https://proceedings.mlsys.org/paper_files/paper/2025/file/b5dc49f44db2fadc5c4d717c57f4a424-Paper-Conference.pdf}{Optimizing LLM queries in relational data analytics workloads}.
+\newblock In \emph{Proceedings of Machine Learning and Systems}, 2025.
+
+\bibitem[Perego et~al.(2019)Perego, Pibiri, and Venturini]{rdf}
+Raffaele Perego, Giulio Ermanno Pibiri, and Rossano Venturini.
+\newblock \href{https://pages.di.unipi.it/pibiri/papers/IIR19.pdf}{Compressed indexes for fast search of semantic data}.
+\newblock Italian Information Retrieval Workshop, 2019.
+
+\bibitem[Tan et~al.(2026)Tan, Gu, and Li]{tan}
+Kaizhen Tan, Rong Gu, and Mingyuan Li.
+\newblock \href{https://aclanthology.org/2026.groundlm-1.13/}{CacheWeaver: Cache-aware evidence ordering for efficient grounded RAG inference}.
+\newblock In \emph{Proceedings of GroundLM}, pages 161--170, 2026.
+
+\bibitem[Xie et~al.(2026)Xie, Tan, Zai, Chen, Wang, and Zhang]{xie}
+Peiting Xie, Xingyu Tan, Xiangjun Zai, Chen Chen, Xiaoyang Wang, and Wenjie Zhang.
+\newblock \href{https://arxiv.org/abs/2611.19253v1}{KaleidoKV: Rearranging evidence for efficient KV cache reuse in offline RAG inference}.
+\newblock arXiv:2611.19253v1, 2026.
+
+\end{thebibliography}
+\end{document}

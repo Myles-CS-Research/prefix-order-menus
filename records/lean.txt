@@ -1,0 +1,91 @@
+2027-01-01T18:28:42+09:00
+Python 3.10.12
+statement 92297862729db254244fb233bbf42034406a9341f0c8276610a733c8e084cdee proof f05ce61492a6d7250d3aeb945f44e035b25d811e9e5c7c862b26f9fd63f6a7a8
++ lean --version
+Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+exit 0 seconds 0.101
++ lean -j1 -DautoImplicit=false -o PrefixOrders.olean PrefixOrders.lean
+'OrderMenus.tree_of_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.cut' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.avg_front' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.retained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.fork_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.common_menus' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.round_layout' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.next_petal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.few_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.early' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Hard.free_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Hard.menu_price' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.tradeoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.accepted' depends on axioms: [propext, Classical.choice, Quot.sound]
+OrderMenus.accepted : OrderMenus.Claim
+'OrderMenus.anchors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.preserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.preserve_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.by_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.capped_upper' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.capped_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.by_batch' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.acceptedCapped' depends on axioms: [propext, Classical.choice, Quot.sound]
+OrderMenus.acceptedCapped : OrderMenus.CappedClaim
+'OrderMenus.improve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.improve_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Pairs.demand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Pairs.bad' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Pairs.strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.make_pairs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.acceptedSharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+OrderMenus.acceptedSharp : OrderMenus.SharpClaim
+'OrderMenus.minima' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.Optima.count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.ratios' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OrderMenus.acceptedRatios' depends on axioms: [propext, Classical.choice, Quot.sound]
+OrderMenus.acceptedRatios : OrderMenus.RatioClaim
+exit 0 seconds 75.114
+object 427050792a92186ad133d35840f748cd70522590fe699c2f833510a1adac091e
++ leanchecker -v PrefixOrders
+replaying PrefixOrders
+exit 0 seconds 104.92
++ lean -j1 -DautoImplicit=false -o Control.olean Control.lean
+'Control.shared' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Control.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+exit 0 seconds 73.569
++ lean -j1 -DautoImplicit=false Reject.lean
+Reject.lean:29:19: error: Type mismatch
+  weaker
+has type
+  OnlyUpper
+but is expected to have type
+  Claim
+Reject.lean:30:19: error: Type mismatch
+  onlyOne
+has type
+  SinglePriority
+but is expected to have type
+  Claim
+Reject.lean:31:66: error: Type mismatch
+  h
+has type
+  InstanceAfterOrder 4096 6 2 1
+but is expected to have type
+  Lower 4096 6 2 1
+Reject.lean:32:53: error: Type mismatch
+  Control.shared
+has type
+  cost Control.family Control.actual = 13
+but is expected to have type
+  cost Control.family Control.actual = 14
+Reject.lean:33:24: error: Type mismatch
+  accepted
+has type
+  Claim
+but is expected to have type
+  RatioClaim
+exit 1 seconds 66.217
+PASS: 37 reports, named module replay, positive checks, 5 targeted rejections
+2027-01-01T18:34:02+09:00

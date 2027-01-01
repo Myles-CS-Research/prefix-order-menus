@@ -1,0 +1,34 @@
+import Control
+open OrderMenus
+namespace Mutation
+
+def OnlyUpper : Prop :=
+  ∃ C : ℕ, 0 < C ∧ ∀ k L : ℕ, 1 ≤ k → 1 ≤ L →
+    ∃ b : ℕ, 2^b ≤ L ∧ L < 2^(b+1) ∧ Upper C k L b
+
+theorem weaker : OnlyUpper := by
+  obtain ⟨C,pos,ok⟩ := accepted
+  refine ⟨C,pos,?_⟩
+  intro k L hk hl
+  obtain ⟨b,lo,hi,up,_⟩ := ok k L hk hl
+  exact ⟨b,lo,hi,up⟩
+
+def SinglePriority : Prop :=
+  ∃ C : ℕ, 0 < C ∧ ∀ k : ℕ, 1 ≤ k →
+    ∃ b : ℕ, 2^b ≤ 1 ∧ 1 < 2^(b+1) ∧ Upper C k 1 b ∧ Lower C k 1 b
+
+theorem onlyOne : SinglePriority := by
+  obtain ⟨C,pos,ok⟩ := accepted
+  exact ⟨C,pos,fun k hk => ok k 1 hk (by decide)⟩
+
+def InstanceAfterOrder (C k L b : ℕ) : Prop :=
+  ∃ (β : Type) (_ : DecidableEq β) (U : Finset β),
+    ∀ g, ∃ R, Batch U k R ∧ ∃ f, Free R f ∧ (FromMenu U L R g →
+      (k+b+1)*cost R f ≤ C*(b+1)*cost R g)
+
+example : Claim := weaker
+example : Claim := onlyOne
+example (h : InstanceAfterOrder 4096 6 2 1) : Lower 4096 6 2 1 := h
+example : cost Control.family Control.actual = 14 := Control.shared
+example : RatioClaim := accepted
+end Mutation
